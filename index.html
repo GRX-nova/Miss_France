@@ -2748,6 +2748,12 @@ function everyone(){const l=[];PL.forEach((v,k)=>{if(k!==ID&&v.pl!==0&&v.n)l.pus
 const scorers=()=>everyone().filter(p=>p.sel&&p.sel.length===5);
 const isOn=p=>p.me||Date.now()-p.seen<14000;
 
+/* ---------- quitter / fermer ---------- */
+function leaveGame(msg){
+ const c=me&&me.code;Net.leave();if(c){['roster.','a.','seen.','adm.'].forEach(k=>LS(k+c,null))}
+ LS('me',null);me=null;PL=new Map();A={lk:0,ev:[],ct:'',pod:0,q:0};admId=null;tab='home';adminOpen=false;lastEvN=null;toastQ=[];
+ document.querySelectorAll('#modal,#podium,#intro').forEach(e=>{e.className='';});location.hash='';lastHtml='';render();if(msg)setTimeout(()=>toast(msg),100)}
+
 /* ---------- réseau ---------- */
 function pub(){
  if(!me)return;
@@ -2757,6 +2763,7 @@ function pub(){
  Net.set(p)}
 function onState(id,p,q,bye){
  if(bye){const x=PL.get(id);if(x){x.seen=0;soft()}return}
+ if(p.adm&&!me.admin&&p.adm.closed&&(!admId||id===admId)){leaveGame('La partie a été fermée par l’administrateur.');return}
  if(p.adm&&!me.admin){if(!admId)admId=id;if(id===admId&&(p.adm.q||0)>=(A.q||0)){A=p.adm;onAdminChange()}}
  const validSel=s=>Array.isArray(s)&&s.length===5&&s.every(c=>CBYID[c]);
  let x=PL.get(id);if(!x){x={};PL.set(id,x)}
@@ -2855,7 +2862,7 @@ function home(){
   if(me2)h+=`<div class="card blue"><div class="kpis"><div><small>Rang</small><b>${me2.rank}<sup>${me2.rank===1?'er':'e'}</sup></b></div><div><small>Points</small><b>${me2.total}</b></div><div><small>Max possible</small><b>${me2.max}</b></div></div><button class="lnk w" data-act="tab" data-v="favs">Mes favorites ${arrow}</button></div>`;
   else h+=`<div class="card"><p>Les sélections sont verrouillées. Vous suivez la soirée en spectateur.</p></div>`}
  h+=`<div class="card">${h2('Joueurs')}<p class="mut">${all.length} joueur${all.length>1?'s':''}${A.lk?` · ${sc.length} en jeu`:` · ${all.filter(p=>p.ok).length} sélection${all.filter(p=>p.ok).length>1?'s':''} complète${all.filter(p=>p.ok).length>1?'s':''}`}</p><div class="chips">${all.map(p=>`<span class="chip ${isOn(p)?'on':''}">${av(p.av,28)}${esc(p.n)}${!A.lk&&p.ok?' ✓':''}</span>`).join('')}</div></div>`;
- h+=`<div class="card">${h2('Règles du jeu')}<button class="btn ghost" data-act="intro">Voir l’explication animée ${arrow}</button>${rules()}</div></section>`;
+ h+=`<button class="lnk" data-act="quit" style="margin:0 0 16px">Quitter la partie</button><div class="card">${h2('Règles du jeu')}<button class="btn ghost" data-act="intro">Voir l’explication animée ${arrow}</button>${rules()}</div></section>`;
  setTimeout(drawQR,0,url);return h}
 function rules(){return`<ol class="rules"><li>Choisissez <b>5 favorites</b> parmi les 31 Miss régionales et désignez-en une <b>favorite absolue ★</b> (elle ne rapporte aucun point, elle sert au départage).</li><li>Tout est modifiable jusqu’au verrouillage ; les choix des autres sont invisibles avant.</li><li>Les points se cumulent pour chaque favorite :</li></ol><table class="pt"><tr><td>Top 12</td><td>+3</td></tr><tr><td>Top 5</td><td>+5</td></tr><tr><td>4ᵉ dauphine</td><td>+2</td></tr><tr><td>3ᵉ dauphine</td><td>+4</td></tr><tr><td>2ᵉ dauphine</td><td>+7</td></tr><tr><td>1ʳᵉ dauphine</td><td>+11</td></tr><tr><td>Miss France</td><td>+16</td></tr></table><p class="mut">Maximum possible : 80 points. Égalité : meilleur résultat de la favorite absolue, puis nombre de favorites dans le Top 5, puis dans le Top 12, sinon ex æquo.</p>`}
 function drawQR(url){const e=$('#qr');if(!e||typeof qrcode==='undefined'||e.dataset.u===url)return;e.dataset.u=url;try{const q=qrcode(0,'M');q.addData(url);q.make();e.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(x){}}
@@ -2962,7 +2969,7 @@ function modal(html){const m=$('#modal');m.innerHTML=`<div class="mb">${html}</d
 function mclose(){$('#modal').className=''}
 function ask(msg,ok,danger){return new Promise(res=>{modal(`<p>${msg}</p><div class="row"><button class="btn ${danger?'dng':''}" id="y">${ok||'Confirmer'}</button><button class="btn ghost" id="n">Annuler</button></div>`);$('#y').onclick=()=>{mclose();res(true)};$('#n').onclick=()=>{mclose();res(false)}})}
 function askPin(){return new Promise(res=>{modal(`<h3>Code PIN admin</h3><input id="pinin" class="code" type="password" inputmode="numeric" maxlength="4" placeholder="••••"><p class="err" id="pine"></p><div class="row"><button class="btn" id="y">Valider</button><button class="btn ghost" id="n">Annuler</button></div>`);
- setTimeout(()=>$('#pinin').focus(),50);$('#n').onclick=()=>{mclose();res(false)};
+ setTimeout(()=>{const x=$('#pinin');if(x)x.focus()},50);$('#n').onclick=()=>{mclose();res(false)};
  $('#y').onclick=async()=>{const s=LS('adm.'+me.code);const h=await sha(s.salt+$('#pinin').value);if(h===s.ph){mclose();res(true)}else $('#pine').textContent='PIN incorrect'}})}
 
 /* ---------- admin ---------- */
@@ -2993,7 +3000,7 @@ function adminView(){
  if(A.lk){
   h+=`<div class="card"><h3>Résultats saisis</h3>${A.ev.length?`<ol class="log">${A.ev.map(([k,c],i)=>`<li><span>${KL[k]} · ${esc(CBYID[c].name)}</span><button data-act="delev" data-i="${i}">Retirer</button></li>`).join('')}</ol>`:'<p class="mut">Rien pour l’instant.</p>'}<p class="mut">Retirer une Miss retire aussi ses résultats suivants. Les points sont recalculés automatiquement.</p></div>`;
   h+=`<div class="card"><h3>Joueurs en jeu (${scorers().length})</h3>${inc.length?`<p class="mut">Spectateurs (sélection incomplète) : ${esc(inc.map(p=>p.n).join(', '))}</p>`:''}</div>`}
- h+=`<div class="card"><h3>Zone sensible</h3><div class="row"><button class="btn ghost" data-act="bk">Code de secours</button><button class="btn ghost dng" data-act="rst">Effacer les résultats</button><button class="btn ghost dng" data-act="newg">Nouvelle partie</button></div><p class="mut">Lien : ${esc(url)}</p></div></main>`;
+ h+=`<div class="card"><h3>Zone sensible</h3><div class="row"><button class="btn ghost" data-act="bk">Code de secours</button><button class="btn ghost dng" data-act="rst">Effacer les résultats</button><button class="btn ghost dng" data-act="newg">Fermer la partie</button></div><p class="mut">Lien : ${esc(url)}</p></div></main>`;
  return h}
 
 async function adminGate(){if(SS('pin.'+me.code)==='1')return true;const ok=await askPin();if(ok)SS('pin.'+me.code,'1');return ok}
@@ -3027,7 +3034,8 @@ const ACT={
  async runpod(){const R=resultsOf(A.ev);if(!R.pos.mf){toast('Saisissez d’abord Miss France.');return}if(A.pod&&!await ask('Relancer l’animation du podium sur tous les téléphones ?'))return;A.ct=($('#ct')||{}).value||A.ct;A.pod=(A.pod||0)+1;admSave()},
  async bk(){const s=LS('adm.'+me.code);const code=btoa(unescape(encodeURIComponent(JSON.stringify({id:ID,me:{...me,pre:undefined},s}))));modal(`<h3>Code de secours</h3><p class="mut">Gardez-le : il permet de reprendre l’administration depuis un autre appareil (le PIN reste nécessaire).</p><textarea rows="5" readonly onclick="this.select()">${code}</textarea><button class="btn" data-act="mclose">Fermer</button>`)},
  async rst(){if(await pinOk()&&await ask('Effacer tous les résultats saisis ? Les classements repartent de zéro.','Effacer',true)){A.ev=[];A.ct='';A.pod=0;admSave()}},
- async newg(){if(await pinOk()&&await ask('Quitter cette partie et en créer une nouvelle ? (Le code de secours permet de revenir.)','Continuer',true)){Net.leave();me=null;LS('me',null);adminOpen=false;PL=new Map();A={lk:0,ev:[],ct:'',pod:0,q:0};location.hash='';render()}},
+ async newg(){if(await pinOk()&&await ask('Fermer cette partie ? Tous les joueurs en seront déconnectés. Vous pourrez ensuite en créer une nouvelle.','Fermer la partie',true)){A.closed=1;admSave();toast('Fermeture en cours…');setTimeout(()=>leaveGame('Partie fermée.'),2500)}},
+ async quit(){if(await ask(me.admin?'Quitter cette partie ? Pour la fermer pour tout le monde, utilisez « Fermer la partie » dans l’écran admin.':'Quitter cette partie ?','Quitter',true))leaveGame()},
  async restore(){try{const o=JSON.parse(decodeURIComponent(escape(atob(($('#rcode').value||'').trim()))));ID=o.id;LS('id',ID);me=o.me;me.admin=true;LS('adm.'+me.code,o.s);saveMe();loadRoster();A=o.s.st;adminOpen=false;connect();render()}catch(e){$('#rerr').textContent='Code de secours invalide.'}},
  mclose,podium(){showPodium()},closepod(){$('#podium').className=''},recap};
 function setAv(c){window.__av=c;const a=avParse(c);$('#avprev').innerHTML=avSvg(c,110);document.querySelectorAll('#avrows .avr b').forEach((b,i)=>b.textContent=a[i]+1)}
