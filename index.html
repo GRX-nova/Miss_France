@@ -2860,7 +2860,7 @@ function render(){
  const body={home,miss,favs,rank,stats}[tab]();
  const sy=window.scrollY;
  const h=`<header class="top">${logo()}<div class="hr"><span class="ph-tag">${esc(phName())}</span>${me.admin?`<button class="lnk" data-act="admin">Admin</button>`:''}</div></header>
- <main class="view" id="main">${body}<footer class="foot"><span id="net"></span> · Partie ${esc(me.code)}<br><button class="lnk" data-act="quit">Quitter / changer de partie</button></footer></main>
+ <main class="view" id="main">${body}<footer class="foot"><span id="net"></span> · Partie ${esc(me.code)} · v19h55<br><button class="lnk" data-act="quit">Quitter / changer de partie</button></footer></main>
  <nav class="nav">${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" data-act="tab" data-v="${k}">${ICONS[k]}<span>${l}</span></button>`).join('')}</nav>`;
  if(setRoot(h))window.scrollTo(0,sy);netTxt()}
 
@@ -2873,7 +2873,7 @@ const ICONS={home:'<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 
 /* ---------- accueil / connexion ---------- */
 function landing(){
  const hc=(location.hash||'').replace('#','').toUpperCase().slice(0,4);
- return`<div class="land">${logo(46)}<h1>Pronostics<br><em>Miss France 2027</em></h1>
+ return`<div class="land">${logo(46)}<small style="color:#99a">v19h55</small><h1>Pronostics<br><em>Miss France 2027</em></h1>
  <p class="lead">Choisissez vos 5 favorites, suivez la soirée en direct avec vos amis. Pas de compte, rien à télécharger.</p>
  <div class="card"><h3>Rejoindre une partie</h3><label>Code de la partie (4 lettres)</label>
  <input id="jcode" class="code" maxlength="4" autocapitalize="characters" autocomplete="off" value="${esc(/^[A-Z]{4}$/.test(hc)?hc:'')}" placeholder="ABCD">
