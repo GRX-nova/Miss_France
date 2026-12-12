@@ -2815,7 +2815,7 @@ function render(){
  const body={home,miss,favs,rank,stats}[tab]();
  const sy=window.scrollY;
  const h=`<header class="top">${logo()}<div class="hr"><span class="ph-tag">${esc(phName())}</span>${me.admin?`<button class="lnk" data-act="admin">Admin</button>`:''}</div></header>
- <main class="view" id="main">${body}<footer class="foot"><span id="net"></span> · Partie ${esc(me.code)}</footer></main>
+ <main class="view" id="main">${body}<footer class="foot"><span id="net"></span> · Partie ${esc(me.code)}<br><button class="lnk" data-act="quit">Quitter / changer de partie</button></footer></main>
  <nav class="nav">${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" data-act="tab" data-v="${k}">${ICONS[k]}<span>${l}</span></button>`).join('')}</nav>`;
  if(setRoot(h))window.scrollTo(0,sy);netTxt()}
 
@@ -2862,7 +2862,7 @@ function home(){
   if(me2)h+=`<div class="card blue"><div class="kpis"><div><small>Rang</small><b>${me2.rank}<sup>${me2.rank===1?'er':'e'}</sup></b></div><div><small>Points</small><b>${me2.total}</b></div><div><small>Max possible</small><b>${me2.max}</b></div></div><button class="lnk w" data-act="tab" data-v="favs">Mes favorites ${arrow}</button></div>`;
   else h+=`<div class="card"><p>Les sélections sont verrouillées. Vous suivez la soirée en spectateur.</p></div>`}
  h+=`<div class="card">${h2('Joueurs')}<p class="mut">${all.length} joueur${all.length>1?'s':''}${A.lk?` · ${sc.length} en jeu`:` · ${all.filter(p=>p.ok).length} sélection${all.filter(p=>p.ok).length>1?'s':''} complète${all.filter(p=>p.ok).length>1?'s':''}`}</p><div class="chips">${all.map(p=>`<span class="chip ${isOn(p)?'on':''}">${av(p.av,28)}${esc(p.n)}${!A.lk&&p.ok?' ✓':''}</span>`).join('')}</div></div>`;
- h+=`<button class="lnk" data-act="quit" style="margin:0 0 16px">Quitter la partie</button><div class="card">${h2('Règles du jeu')}<button class="btn ghost" data-act="intro">Voir l’explication animée ${arrow}</button>${rules()}</div></section>`;
+ h+=`<div class="card">${h2('Règles du jeu')}<button class="btn ghost" data-act="intro">Voir l’explication animée ${arrow}</button>${rules()}</div></section>`;
  setTimeout(drawQR,0,url);return h}
 function rules(){return`<ol class="rules"><li>Choisissez <b>5 favorites</b> parmi les 31 Miss régionales et désignez-en une <b>favorite absolue ★</b> (elle ne rapporte aucun point, elle sert au départage).</li><li>Tout est modifiable jusqu’au verrouillage ; les choix des autres sont invisibles avant.</li><li>Les points se cumulent pour chaque favorite :</li></ol><table class="pt"><tr><td>Top 12</td><td>+3</td></tr><tr><td>Top 5</td><td>+5</td></tr><tr><td>4ᵉ dauphine</td><td>+2</td></tr><tr><td>3ᵉ dauphine</td><td>+4</td></tr><tr><td>2ᵉ dauphine</td><td>+7</td></tr><tr><td>1ʳᵉ dauphine</td><td>+11</td></tr><tr><td>Miss France</td><td>+16</td></tr></table><p class="mut">Maximum possible : 80 points. Égalité : meilleur résultat de la favorite absolue, puis nombre de favorites dans le Top 5, puis dans le Top 12, sinon ex æquo.</p>`}
 function drawQR(url){const e=$('#qr');if(!e||typeof qrcode==='undefined'||e.dataset.u===url)return;e.dataset.u=url;try{const q=qrcode(0,'M');q.addData(url);q.make();e.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(x){}}
@@ -3047,13 +3047,18 @@ document.addEventListener('input',e=>{
  if(e.target.id==='pname'&&me&&me.pre)me.pre.n=e.target.value;
  if(e.target.id==='jcode')e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'');
  if(e.target.id==='gt'){me.g=e.target.value;saveMe();pub()}});
-addEventListener('hashchange',()=>{if(!me)render()});
+async function checkHash(){
+ const c=(location.hash||'').replace('#','').toUpperCase();
+ if(!me){render();return}
+ if(!/^[A-Z]{4}$/.test(c)||c===me.code||me.admin)return;
+ if(await ask('Quitter la partie '+me.code+' pour rejoindre la partie '+c+' ?','Rejoindre '+c)){leaveGame();location.hash=c;lastHtml='';render()}else history.replaceState(null,'','#'+me.code)}
+addEventListener('hashchange',checkHash);
 
 /* ---------- démarrage ---------- */
 (function start(){
  if(me&&me.code){if(me.name&&me.av){loadRoster();connect();onAdminChange()}else if(me.admin||me.pre)loadRoster()}
  setInterval(()=>{if(me&&me.name&&!adminOpen&&(tab==='home'||tab==='rank'))soft()},5000);
- render()})();
+ render();if(me)setTimeout(checkHash,600)})();
 
 /* ---------- Explication animée (motion design en CSS) ---------- */
 const IS=[
