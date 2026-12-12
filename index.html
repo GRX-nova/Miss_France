@@ -2763,7 +2763,7 @@ const ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ';
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(4)),b=>ALPHA[b%ALPHA.length]).join('');
 async function sha(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of s)h=(h*33^c.charCodeAt(0))>>>0;return'x'+h}}
 
-const BUILD=2012,VER='v20h12';
+const BUILD=2020,VER='v20h20';
 let ID=LS('id');if(!ID){ID=rid();LS('id',ID)}
 let me=LS('me');            // {code,name,av,admin,play,sel,ab,g,ruled}
 let PL=new Map();           // id -> joueur connu
@@ -2838,7 +2838,7 @@ addEventListener('focusout',()=>{if(dirty){dirty=false;setTimeout(render,50)}});
 const phase=()=>{const R=resultsOf(A.ev);if(!A.lk)return 0;if(R.t12.size<12)return 1;if(!A.r1)return 2;if(R.t5.size<5)return 3;if(nextPos(R))return 4;return 5};
 const PHN=['Sélections ouvertes','Top 12 en cours','Choix de secours','Top 5 en cours','Classement final','Terminé'];
 const phName=()=>{const p=phase();if(p===5)return A.pod?PHN[5]:'Couronnement';return PHN[p]};
-const hid=()=>A.lk&&phase()>=3&&!A.pod;
+const hid=()=>A.lk&&!A.pod&&Object.keys(resultsOf(A.ev).pos).length>0;
 const myP=()=>({sel:me.sel||[],ab:me.ab,b1:me.b1||[]});
 const myT=()=>teamOf(myP(),resultsOf(A.ev));
 const needB=()=>{const R=resultsOf(A.ev);return(me.play&&A.lk&&complete(me)&&R.t12.size>=12&&!A.r1)?myT().need:0};
